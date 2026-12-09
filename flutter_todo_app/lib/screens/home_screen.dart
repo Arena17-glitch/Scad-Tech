@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../state/todo_controller.dart';
+import '../widgets/add_task_sheet.dart';
+import '../widgets/task_counter_bar.dart';
 import '../widgets/todo_list_view.dart';
 
 /// Main application shell that owns [TodoController] and hosts team UI sections.
@@ -31,7 +33,11 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context, _) {
           return Column(
             children: [
-              // TODO: Person 3 counter
+              TaskCounterBar(
+                totalCount: _controller.totalCount,
+                completedCount: _controller.completedCount,
+                pendingCount: _controller.pendingCount,
+              ),
               Expanded(
                 child: TodoListView(
                   tasks: _controller.tasks,
@@ -43,7 +49,14 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
       ),
-      // TODO: Person 3 FAB
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => AddTaskSheet.show(
+          context,
+          onAdd: _controller.addTask,
+        ),
+        tooltip: 'Add task',
+        child: const Icon(Icons.add),
+      ),
     );
   }
 }
