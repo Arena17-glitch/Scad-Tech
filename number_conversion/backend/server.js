@@ -15,7 +15,7 @@ app.use(cors({
 app.use(express.json());
 
 app.get("/", (_req, res) => {
-  res.send("MERN Number Calculator API is running!");
+  res.send("MERN Number Conversion API is running!");
 });
 
 app.use("/api/calculator", calculatorRoutes);
