@@ -1,0 +1,54 @@
+{% extends "contacts/base.html" %}
+{% block title %}Edit {{ contact.full_name }} — Address Book{% endblock %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 0 auto;">
+  <a href="{% url 'contacts:contact_detail' contact.pk %}">← Back to Contact</a>
+  <div class="card" style="margin-top: 12px;">
+    <h2>Edit PostgreSQL Contact</h2>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-row">
+        <div>
+          <label for="id_first_name">First Name</label>
+          <input id="id_first_name" type="text" name="first_name" value="{{ contact.first_name }}" />
+        </div>
+        <div>
+          <label for="id_last_name">Last Name</label>
+          <input id="id_last_name" type="text" name="last_name" value="{{ contact.last_name }}" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="id_full_name">Full Name</label>
+        <input id="id_full_name" type="text" name="full_name" value="{{ contact.full_name }}" required />
+      </div>
+      <div class="form-row">
+        <div>
+          <label for="id_email">Email</label>
+          <input id="id_email" type="email" name="email" value="{{ contact.email }}" />
+        </div>
+        <div>
+          <label for="id_phone">Phone</label>
+          <input id="id_phone" type="text" name="phone" value="{{ contact.phone }}" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="id_company">Company</label>
+        <input id="id_company" type="text" name="company" value="{{ contact.company }}" />
+      </div>
+      <div class="field">
+        <label for="id_tags">Tags (comma-separated)</label>
+        <input id="id_tags" type="text" name="tags" value="{{ tags_csv }}" />
+      </div>
+      <div class="field">
+        <label for="id_notes">Notes</label>
+        <textarea id="id_notes" name="notes" rows="4">{{ contact.notes }}</textarea>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button type="submit" class="btn">Save Changes</button>
+        <a href="{% url 'contacts:contact_detail' contact.pk %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "contacts/base.html" %}
+{% block title %}{{ contact.full_name }} — Address Book{% endblock %}
+
+{% block content %}
+<div class="flex-between" style="margin-bottom: 16px;">
+  <div>
+    <a href="{% url 'contacts:dashboard' %}">← Back to Dashboard</a>
+    <h1 style="margin: 6px 0 0;">{{ contact.full_name }}</h1>
+    {% if contact.company %}<div class="muted">{{ contact.company }}</div>{% endif %}
+  </div>
+  <div style="display: flex; gap: 8px;">
+    <a class="btn btn-secondary" href="{% url 'contacts:contact_edit' contact.pk %}">Edit Contact</a>
+    <form method="post" action="{% url 'contacts:contact_delete' contact.pk %}" onsubmit="return confirm('Delete this contact from PostgreSQL?');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Relational Contact Record (PostgreSQL)</h2>
+    <table>
+      <tr><th>Full Name</th><td>{{ contact.full_name }}</td></tr>
+      <tr><th>First / Last</th><td>{{ contact.first_name|default:"—" }} / {{ contact.last_name|default:"—" }}</td></tr>
+      <tr><th>Email</th><td>{{ contact.email|default:"—" }}</td></tr>
+      <tr><th>Phone</th><td>{{ contact.phone|default:"—" }}</td></tr>
+      <tr><th>Company</th><td>{{ contact.company|default:"—" }}</td></tr>
+      <tr><th>Source</th><td><code>{{ contact.source }}</code></td></tr>
+      <tr><th>Mongo Source ID</th><td><code>{{ contact.mongo_source_id|default:"—" }}</code></td></tr>
+      <tr>
+        <th>Tags</th>
+        <td>
+          {% for t in contact.tags.all %}
+            <span class="badge badge-tag">{{ t.name }}</span>
+          {% empty %}
+            <span class="muted">None</span>
+          {% endfor %}
+        </td>
+      </tr>
+      <tr><th>Notes</th><td>{{ contact.notes|default:"—" }}</td></tr>
+      <tr><th>Migrated At</th><td>{{ contact.migrated_at }}</td></tr>
+    </table>
+
+    {% if contact.extra_metadata %}
+      <h3 style="margin-top: 16px;">Preserved Document Extra Fields</h3>
+      <pre>{{ contact.extra_metadata }}</pre>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Normalized Addresses ({{ contact.addresses.count }})</h2>
+      {% for addr in contact.addresses.all %}
+        <div style="padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; background: rgba(15,23,42,0.45);">
+          <div style="margin-bottom: 6px;">
+            <span class="badge badge-primary">{{ addr.get_label_display }}</span>
+            {% if addr.is_primary %}<span class="badge badge-success">Primary</span>{% endif %}
+          </div>
+          <div><strong>{{ addr.street_line1 }}</strong></div>
+          {% if addr.street_line2 %}<div>{{ addr.street_line2 }}</div>{% endif %}
+          <div>{{ addr.city }}{% if addr.state %}, {{ addr.state }}{% endif %} {{ addr.postal_code }}</div>
+          <div class="muted">{{ addr.country }}</div>
+        </div>
+      {% empty %}
+        <p class="muted">No addresses attached.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <h2>Pipeline Migration Audit</h2>
+      {% for log in contact.pipeline_logs.all %}
+        <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
+          <div>
+            <span class="badge badge-success">{{ log.status }}</span>
+            mode: <code>{{ log.detection_mode }}</code> · {{ log.duration_ms }} ms · shifted: {{ log.shifted_from_mongo }}
+          </div>
+          <div class="muted" style="font-size: 0.8rem; margin-top: 4px;">
+            Mongo ID: <code>{{ log.mongo_id }}</code> · {{ log.processed_at }}
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted">No pipeline logs linked.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
