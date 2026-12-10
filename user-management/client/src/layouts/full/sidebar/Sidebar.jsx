@@ -11,7 +11,7 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { IconShieldCheck } from "@tabler/icons-react";
+import ModernizeLogo from "../../../components/ModernizeLogo";
 import { useMemo } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
@@ -74,47 +74,7 @@ export default function Sidebar({
             justifyContent: "space-between",
           }}
         >
-          <Stack
-            component={NavLink}
-            to="/dashboard"
-            direction="row"
-            spacing={1.25}
-            alignItems="center"
-            sx={{ color: "text.primary" }}
-          >
-            <Box
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: "7px",
-                bgcolor: "primary.main",
-                color: "primary.contrastText",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <IconShieldCheck size={20} stroke={2} />
-            </Box>
-            <Box>
-              <Typography variant="h5" fontWeight={700} lineHeight={1.1}>
-                Modernize
-              </Typography>
-              <Typography variant="body2" color="text.secondary" fontSize="11px">
-                RBAC Portal
-              </Typography>
-            </Box>
-          </Stack>
-          <Chip
-            label="v1"
-            size="small"
-            sx={{
-              height: 22,
-              fontSize: "11px",
-              bgcolor: "primary.light",
-              color: "primary.main",
-            }}
-          />
+          <ModernizeLogo to="/dashboard" showSubtitle />
         </Box>
 
         {/* Navigation Items */}

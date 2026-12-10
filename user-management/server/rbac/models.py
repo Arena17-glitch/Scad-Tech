@@ -11,11 +11,21 @@ class Permission(models.Model):
     MODULE_USERS = "users"
     MODULE_ROLES = "roles"
     MODULE_AUDIT = "audit"
+    MODULE_INVENTORY = "inventory"
+    MODULE_SKU = "sku"
+    MODULE_MATERIALS = "materials"
+    MODULE_FINANCE = "finance"
+    MODULE_ORDERS = "orders"
     MODULE_CHOICES = [
         (MODULE_DASHBOARD, "Dashboard"),
         (MODULE_USERS, "Users"),
         (MODULE_ROLES, "Roles"),
         (MODULE_AUDIT, "Audit"),
+        (MODULE_INVENTORY, "Warehouse & Inventory"),
+        (MODULE_SKU, "SKU Catalog"),
+        (MODULE_MATERIALS, "Materials"),
+        (MODULE_FINANCE, "Accounts & Finance"),
+        (MODULE_ORDERS, "Buyer Orders"),
     ]
 
     code = models.CharField(max_length=100, unique=True, db_index=True)

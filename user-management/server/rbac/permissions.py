@@ -25,14 +25,14 @@ class HasPermission(BasePermission):
 
 
 class IsAdminRole(BasePermission):
-    """Allow access only to active users assigned the Admin role."""
+    """Allow access only to active users assigned the Admin or Superadmin role."""
 
     def has_permission(self, request, view) -> bool:
         user = getattr(request, "user", None)
         if not user or not user.is_authenticated or not user.is_active:
             return False
         role = getattr(user, "role", None)
-        return bool(role and role.slug == "admin")
+        return bool(role and role.slug in {"admin", "superadmin"})
 
 
 class IsSelfOrHasPermission(BasePermission):

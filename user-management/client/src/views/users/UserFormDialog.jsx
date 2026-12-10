@@ -31,9 +31,20 @@ const INITIAL_FORM = {
   is_active: true,
 };
 
-export default function UserFormDialog({ open, onClose, onSaved, user = null, roles = [], currentUserId }) {
+export default function UserFormDialog({
+  open,
+  onClose,
+  onSaved,
+  user = null,
+  roles = [],
+  currentUserId,
+  isSuperadmin = false,
+}) {
   const isEdit = Boolean(user);
   const isSelf = isEdit && user?.id === currentUserId;
+  const assignableRoles = isSuperadmin
+    ? roles
+    : roles.filter((r) => r.slug !== 'superadmin' || r.id === user?.role?.id);
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -56,7 +67,7 @@ export default function UserFormDialog({ open, onClose, onSaved, user = null, ro
         is_active: user.is_active ?? true,
       });
     } else {
-      const defaultRole = roles.find((r) => r.slug === 'user') || roles[0];
+      const defaultRole = assignableRoles.find((r) => r.slug === 'buyer') || assignableRoles[0];
       setForm({
         ...INITIAL_FORM,
         role_id: defaultRole?.id ?? '',
@@ -196,7 +207,7 @@ export default function UserFormDialog({ open, onClose, onSaved, user = null, ro
                   value={form.role_id}
                   onChange={handleChange('role_id')}
                 >
-                  {roles.map((role) => (
+                  {assignableRoles.map((role) => (
                     <MenuItem key={role.id} value={role.id}>
                       {role.name}
                     </MenuItem>

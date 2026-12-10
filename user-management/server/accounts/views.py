@@ -347,9 +347,15 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
+        actor_is_super = bool(request.user.role and request.user.role.slug == "superadmin")
+        if instance.role and instance.role.slug == "superadmin" and not actor_is_super:
+            return Response(
+                {"detail": "Only a Superadmin can delete a Superadmin account."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         if is_last_active_admin(instance):
             return Response(
-                {"detail": "Cannot delete the last active Admin."},
+                {"detail": "Cannot delete the last active privileged administrator."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         target_id = instance.id
@@ -373,7 +379,7 @@ class UserViewSet(viewsets.ModelViewSet):
         old_is_active = target_user.is_active
         serializer = UserStatusUpdateSerializer(
             data=request.data,
-            context={"target_user": target_user},
+            context={"target_user": target_user, "request": request},
         )
         serializer.is_valid(raise_exception=True)
         new_is_active = serializer.validated_data["is_active"]
@@ -398,7 +404,7 @@ class UserViewSet(viewsets.ModelViewSet):
         old_role_slug = target_user.role.slug if target_user.role else None
         serializer = UserRoleUpdateSerializer(
             data=request.data,
-            context={"target_user": target_user},
+            context={"target_user": target_user, "request": request},
         )
         serializer.is_valid(raise_exception=True)
         new_role = serializer.validated_data["role_id"]

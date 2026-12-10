@@ -32,7 +32,10 @@ class UserManager(BaseUserManager):
         if extra_fields.get("role") is None:
             from rbac.models import Role
 
-            admin_role = Role.objects.filter(slug="admin").first()
+            admin_role = (
+                Role.objects.filter(slug="superadmin").first()
+                or Role.objects.filter(slug="admin").first()
+            )
             if admin_role is not None:
                 extra_fields["role"] = admin_role
 

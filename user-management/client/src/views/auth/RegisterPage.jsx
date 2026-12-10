@@ -11,7 +11,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { IconShieldCheck } from "@tabler/icons-react";
+import ModernizeLogo from "../../components/ModernizeLogo";
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { getApiErrorMessage } from "../../api/client";
@@ -96,25 +96,9 @@ export default function RegisterPage() {
     >
       <Card sx={{ width: "100%", maxWidth: 480, p: { xs: 1, sm: 2 } }} elevation={0}>
         <CardContent>
-          <Stack direction="row" spacing={1.25} alignItems="center" justifyContent="center" mb={1}>
-            <Box
-              sx={{
-                width: 38,
-                height: 38,
-                borderRadius: "7px",
-                bgcolor: "primary.main",
-                color: "primary.contrastText",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <IconShieldCheck size={22} stroke={2} />
-            </Box>
-            <Typography variant="h4" fontWeight={700}>
-              Modernize
-            </Typography>
-          </Stack>
+          <Box display="flex" alignItems="center" justifyContent="center" mb={1.5}>
+            <ModernizeLogo to="/auth/login" />
+          </Box>
 
           <Typography
             variant="subtitle1"

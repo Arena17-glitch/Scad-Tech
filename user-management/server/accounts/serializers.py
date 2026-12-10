@@ -11,10 +11,25 @@ from .models import User
 
 
 def is_last_active_admin(user: User) -> bool:
-    """Return True if user is currently the only active user with the Admin role."""
-    if not user.is_active or not user.role or user.role.slug != "admin":
+    """Return True if user is the last active Superadmin, or last active Admin when no Superadmin exists."""
+    if not user.is_active or not user.role:
         return False
-    return not User.objects.filter(role__slug="admin", is_active=True).exclude(pk=user.pk).exists()
+    if user.role.slug == "superadmin":
+        return not User.objects.filter(role__slug="superadmin", is_active=True).exclude(pk=user.pk).exists()
+    if user.role.slug == "admin":
+        has_other_super_or_admin = (
+            User.objects.filter(role__slug__in=["superadmin", "admin"], is_active=True)
+            .exclude(pk=user.pk)
+            .exists()
+        )
+        return not has_other_super_or_admin
+    return False
+
+
+def _actor_is_superadmin(context: dict) -> bool:
+    request = context.get("request")
+    actor = getattr(request, "user", None)
+    return bool(actor and actor.is_authenticated and actor.role and actor.role.slug == "superadmin")
 
 
 class UserDetailSerializer(serializers.ModelSerializer):
@@ -77,10 +92,13 @@ class RegisterSerializer(serializers.Serializer):
     def create(self, validated_data: dict) -> User:
         validated_data.pop("confirm_password", None)
         password = validated_data.pop("password")
-        user_role = Role.objects.filter(slug="user").first()
+        user_role = (
+            Role.objects.filter(slug="buyer").first()
+            or Role.objects.filter(slug="user").first()
+        )
         if user_role is None:
             raise serializers.ValidationError(
-                {"detail": "Default 'User' role is not configured. Run seed_rbac first."}
+                {"detail": "Default 'Buyer' role is not configured. Run seed_rbac first."}
             )
         return User.objects.create_user(
             password=password,
@@ -183,12 +201,17 @@ class AdminUserCreateSerializer(serializers.Serializer):
         role = Role.objects.filter(pk=value).first()
         if role is None:
             raise serializers.ValidationError("Specified role does not exist.")
+        if role.slug == "superadmin" and not _actor_is_superadmin(self.context):
+            raise serializers.ValidationError("Only a Superadmin can assign the Superadmin role.")
         return role
 
     def create(self, validated_data: dict) -> User:
         role = validated_data.pop("role_id", None)
         if role is None:
-            role = Role.objects.filter(slug="user").first()
+            role = (
+                Role.objects.filter(slug="buyer").first()
+                or Role.objects.filter(slug="user").first()
+            )
         if role is None:
             raise serializers.ValidationError(
                 {"role_id": "A valid role_id is required."}
@@ -235,6 +258,8 @@ class AdminUserUpdateSerializer(serializers.ModelSerializer):
         role = Role.objects.filter(pk=value).first()
         if role is None:
             raise serializers.ValidationError("Specified role does not exist.")
+        if role.slug == "superadmin" and not _actor_is_superadmin(self.context):
+            raise serializers.ValidationError("Only a Superadmin can assign the Superadmin role.")
         return role
 
     def validate_password(self, value: str) -> str:
@@ -243,17 +268,26 @@ class AdminUserUpdateSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs: dict) -> dict:
         user = self.instance
-        if user is not None and is_last_active_admin(user):
-            new_is_active = attrs.get("is_active", user.is_active)
-            new_role = attrs.get("role_id", user.role)
-            if not new_is_active:
+        if user is not None:
+            if user.role and user.role.slug == "superadmin" and not _actor_is_superadmin(self.context):
                 raise serializers.ValidationError(
-                    {"is_active": "Cannot deactivate the last active Admin."}
+                    {"detail": "Only a Superadmin can modify a Superadmin account."}
                 )
-            if new_role is None or new_role.slug != "admin":
-                raise serializers.ValidationError(
-                    {"role_id": "Cannot demote the last active Admin."}
-                )
+            if is_last_active_admin(user):
+                new_is_active = attrs.get("is_active", user.is_active)
+                new_role = attrs.get("role_id", user.role)
+                if not new_is_active:
+                    raise serializers.ValidationError(
+                        {"is_active": "Cannot deactivate the last active privileged administrator."}
+                    )
+                if new_role is None or new_role.slug not in {"superadmin", "admin"}:
+                    raise serializers.ValidationError(
+                        {"role_id": "Cannot demote the last active privileged administrator."}
+                    )
+                if user.role.slug == "superadmin" and new_role.slug != "superadmin":
+                    raise serializers.ValidationError(
+                        {"role_id": "Cannot demote the last active Superadmin."}
+                    )
         return attrs
 
     def update(self, instance: User, validated_data: dict) -> User:
@@ -276,8 +310,10 @@ class UserStatusUpdateSerializer(serializers.Serializer):
 
     def validate_is_active(self, value: bool) -> bool:
         target_user: User = self.context["target_user"]
+        if target_user.role and target_user.role.slug == "superadmin" and not _actor_is_superadmin(self.context):
+            raise serializers.ValidationError("Only a Superadmin can change a Superadmin's status.")
         if not value and is_last_active_admin(target_user):
-            raise serializers.ValidationError("Cannot deactivate the last active Admin.")
+            raise serializers.ValidationError("Cannot deactivate the last active privileged administrator.")
         return value
 
 
@@ -291,6 +327,11 @@ class UserRoleUpdateSerializer(serializers.Serializer):
         if role is None:
             raise serializers.ValidationError("Specified role does not exist.")
         target_user: User = self.context["target_user"]
-        if role.slug != "admin" and is_last_active_admin(target_user):
-            raise serializers.ValidationError("Cannot demote the last active Admin.")
+        is_super = _actor_is_superadmin(self.context)
+        if (role.slug == "superadmin" or (target_user.role and target_user.role.slug == "superadmin")) and not is_super:
+            raise serializers.ValidationError("Only a Superadmin can assign or modify the Superadmin role.")
+        if target_user.role and target_user.role.slug == "superadmin" and role.slug != "superadmin" and is_last_active_admin(target_user):
+            raise serializers.ValidationError("Cannot demote the last active Superadmin.")
+        if role.slug not in {"superadmin", "admin"} and is_last_active_admin(target_user):
+            raise serializers.ValidationError("Cannot demote the last active privileged administrator.")
         return role

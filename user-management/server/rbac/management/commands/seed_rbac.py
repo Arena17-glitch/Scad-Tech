@@ -11,6 +11,18 @@ User = get_user_model()
 
 DEMO_USERS = [
     {
+        "email": "superadmin@example.com",
+        "password": "SuperAdmin@12345",
+        "full_name": "Vikram Mehta",
+        "phone": "+1-555-0100",
+        "department": "Executive & Governance",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=VM",
+        "role_slug": "superadmin",
+        "is_active": True,
+        "is_staff": True,
+        "is_superuser": True,
+    },
+    {
         "email": "admin@example.com",
         "password": "Admin@12345",
         "full_name": "Aarav Sharma",
@@ -20,28 +32,64 @@ DEMO_USERS = [
         "role_slug": "admin",
         "is_active": True,
         "is_staff": True,
-        "is_superuser": True,
+        "is_superuser": False,
     },
     {
-        "email": "manager@example.com",
-        "password": "Manager@12345",
+        "email": "warehouse@example.com",
+        "password": "Warehouse@12345",
         "full_name": "Priya Nair",
         "phone": "+1-555-0102",
-        "department": "Engineering",
+        "department": "Warehouse Operations",
         "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=PN",
-        "role_slug": "manager",
+        "role_slug": "warehouse-manager",
         "is_active": True,
         "is_staff": False,
         "is_superuser": False,
     },
     {
-        "email": "user@example.com",
-        "password": "User@12345",
-        "full_name": "Rohan Verma",
+        "email": "sku@example.com",
+        "password": "Sku@12345",
+        "full_name": "Madhav Parmar",
         "phone": "+1-555-0103",
-        "department": "Operations",
+        "department": "SKU & Catalog",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=MP",
+        "role_slug": "sku-manager",
+        "is_active": True,
+        "is_staff": False,
+        "is_superuser": False,
+    },
+    {
+        "email": "materials@example.com",
+        "password": "Materials@12345",
+        "full_name": "Chirag Patel",
+        "phone": "+1-555-0104",
+        "department": "Materials & Procurement",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=CP",
+        "role_slug": "materials",
+        "is_active": True,
+        "is_staff": False,
+        "is_superuser": False,
+    },
+    {
+        "email": "account@example.com",
+        "password": "Account@12345",
+        "full_name": "David Kim",
+        "phone": "+1-555-0105",
+        "department": "Accounts & Finance",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=DK",
+        "role_slug": "account",
+        "is_active": True,
+        "is_staff": False,
+        "is_superuser": False,
+    },
+    {
+        "email": "buyer@example.com",
+        "password": "Buyer@12345",
+        "full_name": "Rohan Verma",
+        "phone": "+1-555-0106",
+        "department": "Purchasing",
         "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=RV",
-        "role_slug": "user",
+        "role_slug": "buyer",
         "is_active": True,
         "is_staff": False,
         "is_superuser": False,
@@ -50,80 +98,60 @@ DEMO_USERS = [
 
 SAMPLE_TEAM_MEMBERS = [
     {
-        "email": "madhav.parmar@example.com",
-        "password": "User@12345",
-        "full_name": "Madhav Parmar",
-        "phone": "+1-555-0104",
-        "department": "Engineering",
-        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=MP",
-        "role_slug": "manager",
-        "is_active": True,
-    },
-    {
         "email": "arham.fofriya@example.com",
         "password": "User@12345",
         "full_name": "Arham Fofriya",
-        "phone": "+1-555-0105",
-        "department": "Product",
+        "phone": "+1-555-0107",
+        "department": "Purchasing",
         "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=AF",
-        "role_slug": "user",
-        "is_active": True,
-    },
-    {
-        "email": "chirag.patel@example.com",
-        "password": "User@12345",
-        "full_name": "Chirag Patel",
-        "phone": "+1-555-0106",
-        "department": "Security",
-        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=CP",
-        "role_slug": "user",
+        "role_slug": "buyer",
         "is_active": True,
     },
     {
         "email": "elena.rostova@example.com",
         "password": "User@12345",
         "full_name": "Elena Rostova",
-        "phone": "+1-555-0107",
-        "department": "Design",
+        "phone": "+1-555-0108",
+        "department": "SKU & Catalog",
         "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=ER",
-        "role_slug": "user",
+        "role_slug": "sku-manager",
         "is_active": True,
     },
     {
-        "email": "david.kim@example.com",
+        "email": "lucas.bennett@example.com",
         "password": "User@12345",
-        "full_name": "David Kim",
-        "phone": "+1-555-0108",
-        "department": "Finance",
-        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=DK",
-        "role_slug": "user",
+        "full_name": "Lucas Bennett",
+        "phone": "+1-555-0109",
+        "department": "Warehouse Operations",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=LB",
+        "role_slug": "warehouse-manager",
+        "is_active": True,
+    },
+    {
+        "email": "ananya.rao@example.com",
+        "password": "User@12345",
+        "full_name": "Ananya Rao",
+        "phone": "+1-555-0110",
+        "department": "Materials & Procurement",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=AR",
+        "role_slug": "materials",
         "is_active": True,
     },
     {
         "email": "sofia.martinez@example.com",
         "password": "User@12345",
         "full_name": "Sofia Martinez",
-        "phone": "+1-555-0109",
-        "department": "Customer Support",
+        "phone": "+1-555-0111",
+        "department": "Accounts & Finance",
         "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=SM",
-        "role_slug": "user",
+        "role_slug": "account",
         "is_active": False,
-    },
-    {
-        "email": "lucas.bennett@example.com",
-        "password": "User@12345",
-        "full_name": "Lucas Bennett",
-        "phone": "+1-555-0110",
-        "department": "Engineering",
-        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=LB",
-        "role_slug": "user",
-        "is_active": True,
     },
 ]
 
 
 class Command(BaseCommand):
-    help = "Idempotently seed RBAC permissions, system roles, demo accounts, and sample users."
+    help = "Idempotently seed RBAC permissions, the 7 system roles, demo accounts, and sample users."
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -152,6 +180,20 @@ class Command(BaseCommand):
             role.permissions.set([permission_map[c] for c in role_data["permission_codes"]])
             role_map[role.slug] = role
 
+        # Migrate legacy demo roles (manager/user) cleanly if upgrading an existing database
+        legacy_mapping = {
+            "manager": role_map["warehouse-manager"],
+            "user": role_map["buyer"],
+        }
+        for old_slug, target_role in legacy_mapping.items():
+            old_role = Role.objects.filter(slug=old_slug).first()
+            if old_role is not None:
+                User.objects.filter(role=old_role).update(role=target_role)
+                old_role.delete()
+
+        for old_email in ("manager@example.com", "user@example.com"):
+            User.objects.filter(email=old_email).delete()
+
         created_users = 0
         for entry in DEMO_USERS + SAMPLE_TEAM_MEMBERS:
             role = role_map[entry["role_slug"]]
@@ -172,17 +214,19 @@ class Command(BaseCommand):
                 user.set_password(entry["password"])
                 user.save()
                 created_users += 1
-            else:
-                # Keep demo role and flags aligned on re-seed without wiping user edits on team members.
-                if entry in DEMO_USERS:
-                    user.role = role
-                    user.is_active = entry.get("is_active", True)
-                    user.is_staff = entry.get("is_staff", False)
-                    user.is_superuser = entry.get("is_superuser", False)
-                    user.set_password(entry["password"])
-                    user.save()
+            elif entry in DEMO_USERS:
+                user.full_name = entry["full_name"]
+                user.department = entry.get("department", "")
+                user.role = role
+                user.is_active = entry.get("is_active", True)
+                user.is_staff = entry.get("is_staff", False)
+                user.is_superuser = entry.get("is_superuser", False)
+                user.set_password(entry["password"])
+                user.save()
 
-        admin_user = User.objects.filter(email="admin@example.com").first()
+        admin_user = User.objects.filter(email="superadmin@example.com").first() or User.objects.filter(
+            email="admin@example.com"
+        ).first()
         if not AuditLog.objects.exists() and admin_user is not None:
             AuditLog.objects.create(
                 actor=admin_user,

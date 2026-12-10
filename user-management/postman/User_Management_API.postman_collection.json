@@ -86,6 +86,43 @@
           "response": []
         },
         {
+          "name": "Login (Superadmin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeded (200)', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "if (data.tokens) {",
+                  "    pm.collectionVariables.set('access_token', data.tokens.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.tokens.refresh);",
+                  "    pm.environment.set('access_token', data.tokens.access);",
+                  "    pm.environment.set('refresh_token', data.tokens.refresh);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"superadmin@example.com\",\n  \"password\": \"SuperAdmin@12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login", ""]
+            },
+            "description": "Logs in as Superadmin with full 18 permissions including roles.manage."
+          },
+          "response": []
+        },
+        {
           "name": "Login (Admin)",
           "event": [
             {
@@ -129,7 +166,7 @@
           "response": []
         },
         {
-          "name": "Login (Manager)",
+          "name": "Login (Warehouse Manager)",
           "event": [
             {
               "listen": "test",
@@ -153,19 +190,73 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"manager@example.com\",\n  \"password\": \"Manager@12345\"\n}"
+              "raw": "{\n  \"email\": \"warehouse@example.com\",\n  \"password\": \"Warehouse@12345\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/login/",
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "auth", "login", ""]
             },
-            "description": "Logs in as seeded Manager to verify RBAC read-only permissions and 403 restrictions on Admin mutations."
+            "description": "Logs in as Warehouse Manager."
           },
           "response": []
         },
         {
-          "name": "Login (Standard User)",
+          "name": "Login (SKU Manager)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"sku@example.com\",\n  \"password\": \"Sku@12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Materials)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"materials@example.com\",\n  \"password\": \"Materials@12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Account)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"account@example.com\",\n  \"password\": \"Account@12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Buyer)",
           "event": [
             {
               "listen": "test",
@@ -189,14 +280,14 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"User@12345\"\n}"
+              "raw": "{\n  \"email\": \"buyer@example.com\",\n  \"password\": \"Buyer@12345\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/login/",
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "auth", "login", ""]
             },
-            "description": "Logs in as seeded Standard User to verify 403 Forbidden on /users/, /roles/, and /audit-logs/."
+            "description": "Logs in as Buyer to verify 403 Forbidden on /users/, /roles/, and /audit-logs/."
           },
           "response": []
         },

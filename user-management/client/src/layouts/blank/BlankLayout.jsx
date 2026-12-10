@@ -7,8 +7,20 @@ export default function BlankLayout() {
       sx={{
         minHeight: "100vh",
         width: "100%",
-        background:
-          "radial-gradient(circle at 15% 15%, rgba(93, 135, 255, 0.10), transparent 45%), radial-gradient(circle at 85% 85%, rgba(73, 190, 255, 0.12), transparent 45%), #F8FAFC",
+        position: "relative",
+        "&:before": {
+          content: '""',
+          background: "radial-gradient(#d2f1df, #d3d7fa, #bad8f4)",
+          backgroundSize: "400% 400%",
+          position: "absolute",
+          inset: 0,
+          opacity: 0.38,
+          zIndex: 0,
+        },
+        "& > *": {
+          position: "relative",
+          zIndex: 1,
+        },
       }}
     >
       <Outlet />

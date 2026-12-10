@@ -5,24 +5,30 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   Chip,
   Divider,
+  FormControlLabel,
   IconButton,
   InputAdornment,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
-import { IconShieldCheck } from "@tabler/icons-react";
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { getApiErrorMessage } from "../../api/client";
+import ModernizeLogo from "../../components/ModernizeLogo";
 import { useAuth } from "../../context/AuthContext";
 
 const DEMO_ACCOUNTS = [
+  { label: "Superadmin", email: "superadmin@example.com", password: "SuperAdmin@12345" },
   { label: "Admin", email: "admin@example.com", password: "Admin@12345" },
-  { label: "Manager", email: "manager@example.com", password: "Manager@12345" },
-  { label: "User", email: "user@example.com", password: "User@12345" },
+  { label: "Warehouse Manager", email: "warehouse@example.com", password: "Warehouse@12345" },
+  { label: "SKU Manager", email: "sku@example.com", password: "Sku@12345" },
+  { label: "Materials", email: "materials@example.com", password: "Materials@12345" },
+  { label: "Account", email: "account@example.com", password: "Account@12345" },
+  { label: "Buyer", email: "buyer@example.com", password: "Buyer@12345" },
 ];
 
 export default function LoginPage() {
@@ -33,6 +39,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberDevice, setRememberDevice] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -76,36 +83,22 @@ export default function LoginPage() {
         p: 2,
       }}
     >
-      <Card sx={{ width: "100%", maxWidth: 450, p: { xs: 1, sm: 2 } }} elevation={0}>
-        <CardContent>
-          {/* Brand Header */}
-          <Stack direction="row" spacing={1.25} alignItems="center" justifyContent="center" mb={1}>
-            <Box
-              sx={{
-                width: 38,
-                height: 38,
-                borderRadius: "7px",
-                bgcolor: "primary.main",
-                color: "primary.contrastText",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <IconShieldCheck size={22} stroke={2} />
-            </Box>
-            <Typography variant="h4" fontWeight={700}>
-              Modernize
-            </Typography>
-          </Stack>
+      <Card
+        elevation={9}
+        sx={{
+          width: "100%",
+          maxWidth: 480,
+          p: { xs: 2, sm: 3.5 },
+          zIndex: 1,
+        }}
+      >
+        <CardContent sx={{ p: 0 }}>
+          <Box display="flex" alignItems="center" justifyContent="center" mb={1.5}>
+            <ModernizeLogo to="/auth/login" />
+          </Box>
 
-          <Typography
-            variant="subtitle1"
-            color="text.secondary"
-            textAlign="center"
-            mb={3}
-          >
-            Sign in to the User Management &amp; RBAC Portal
+          <Typography variant="subtitle1" textAlign="center" color="text.secondary" mb={3}>
+            Your RBAC &amp; Operations Portal
           </Typography>
 
           {error ? (
@@ -117,13 +110,21 @@ export default function LoginPage() {
           <Box component="form" onSubmit={handleSubmit} noValidate>
             <Stack spacing={2.25}>
               <Box>
-                <Typography variant="subtitle2" fontWeight={600} mb={0.75}>
+                <Typography
+                  variant="subtitle1"
+                  fontWeight={600}
+                  component="label"
+                  htmlFor="login-email"
+                  mb="5px"
+                  display="block"
+                >
                   Email Address
                 </Typography>
                 <TextField
+                  id="login-email"
                   fullWidth
                   type="email"
-                  size="small"
+                  variant="outlined"
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -133,12 +134,20 @@ export default function LoginPage() {
               </Box>
 
               <Box>
-                <Typography variant="subtitle2" fontWeight={600} mb={0.75}>
+                <Typography
+                  variant="subtitle1"
+                  fontWeight={600}
+                  component="label"
+                  htmlFor="login-password"
+                  mb="5px"
+                  display="block"
+                >
                   Password
                 </Typography>
                 <TextField
+                  id="login-password"
                   fullWidth
-                  size="small"
+                  variant="outlined"
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
@@ -162,6 +171,19 @@ export default function LoginPage() {
                 />
               </Box>
 
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={rememberDevice}
+                      onChange={(e) => setRememberDevice(e.target.checked)}
+                      color="primary"
+                    />
+                  }
+                  label="Remember this Device"
+                />
+              </Stack>
+
               <Button
                 type="submit"
                 variant="contained"
@@ -178,20 +200,22 @@ export default function LoginPage() {
 
           <Divider sx={{ my: 2.5 }}>
             <Typography variant="body2" color="text.secondary">
-              Quick Demo Fill
+              Quick Demo Fill (7 User Types)
             </Typography>
           </Divider>
 
-          <Stack direction="row" spacing={1} justifyContent="center" flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={0.85} justifyContent="center" flexWrap="wrap" useFlexGap>
             {DEMO_ACCOUNTS.map((account) => (
               <Chip
                 key={account.label}
                 label={account.label}
+                size="small"
                 clickable
                 onClick={() => handleDemoFill(account)}
                 sx={{
                   bgcolor: "primary.light",
                   color: "primary.main",
+                  fontWeight: 600,
                   "&:hover": {
                     bgcolor: "primary.main",
                     color: "#ffffff",
@@ -201,16 +225,15 @@ export default function LoginPage() {
             ))}
           </Stack>
 
-          <Stack direction="row" spacing={0.75} justifyContent="center" mt={3}>
-            <Typography variant="body1" color="text.secondary">
+          <Stack direction="row" spacing={1} justifyContent="center" mt={3}>
+            <Typography color="text.secondary" variant="h6" fontWeight={500}>
               New to Modernize?
             </Typography>
             <Typography
               component={Link}
               to="/auth/register"
-              variant="body1"
-              fontWeight={600}
-              color="primary.main"
+              fontWeight={500}
+              sx={{ textDecoration: "none", color: "primary.main" }}
             >
               Create an account
             </Typography>

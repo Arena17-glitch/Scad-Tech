@@ -1,15 +1,28 @@
-import { AppBar, Box, Chip, IconButton, Stack, Toolbar, Typography } from "@mui/material";
+import {
+  AppBar,
+  Badge,
+  Box,
+  Chip,
+  Divider,
+  IconButton,
+  Menu,
+  MenuItem,
+  Stack,
+  Toolbar,
+  Typography,
+} from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { IconMenu2 } from "@tabler/icons-react";
+import { IconBellRinging, IconMenu2 } from "@tabler/icons-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import ProfileMenu from "./ProfileMenu";
 
 const AppBarStyled = styled(AppBar)(({ theme }) => ({
   boxShadow: "none",
-  background: "rgba(255, 255, 255, 0.92)",
+  background: theme.palette.background.paper,
   justifyContent: "center",
-  backdropFilter: "blur(6px)",
-  borderBottom: `1px solid ${theme.palette.divider}`,
+  backdropFilter: "blur(4px)",
   minHeight: 70,
 }));
 
@@ -20,7 +33,9 @@ const ToolbarStyled = styled(Toolbar)(({ theme }) => ({
 }));
 
 export default function Header({ toggleMobileSidebar }) {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const navigate = useNavigate();
+  const [notifAnchor, setNotifAnchor] = useState(null);
 
   return (
     <AppBarStyled position="sticky" color="default">
@@ -34,25 +49,74 @@ export default function Header({ toggleMobileSidebar }) {
             mr: 1,
           }}
         >
-          <IconMenu2 size={22} />
+          <IconMenu2 size={20} />
         </IconButton>
 
-        <Box sx={{ display: { xs: "none", sm: "block" } }}>
-          <Typography variant="subtitle2" color="text.secondary" fontWeight={500}>
-            User Management &amp; RBAC Platform
-          </Typography>
-        </Box>
+        <IconButton
+          size="large"
+          aria-label="Show notifications"
+          color="inherit"
+          onClick={(e) => setNotifAnchor(e.currentTarget)}
+        >
+          <Badge variant="dot" color="primary">
+            <IconBellRinging size={21} stroke={1.5} />
+          </Badge>
+        </IconButton>
+
+        <Menu
+          anchorEl={notifAnchor}
+          open={Boolean(notifAnchor)}
+          onClose={() => setNotifAnchor(null)}
+          PaperProps={{
+            sx: {
+              width: 280,
+              mt: 1,
+              p: 1,
+              borderRadius: "7px",
+              border: "1px solid #E5EAEF",
+              boxShadow: "0 9px 17.5px rgba(0,0,0,0.08)",
+            },
+          }}
+        >
+          <Box px={1.5} py={1}>
+            <Typography variant="subtitle2" fontWeight={700}>
+              Workspace Status
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              Signed in as {user?.role?.name || "Buyer"} ({user?.permissions?.length || 0} permissions)
+            </Typography>
+          </Box>
+          <Divider sx={{ my: 0.5 }} />
+          <MenuItem
+            onClick={() => {
+              setNotifAnchor(null);
+              navigate("/dashboard");
+            }}
+          >
+            View RBAC Dashboard
+          </MenuItem>
+          {hasPermission("audit.view") && (
+            <MenuItem
+              onClick={() => {
+                setNotifAnchor(null);
+                navigate("/audit-logs");
+              }}
+            >
+              Inspect Audit Logs
+            </MenuItem>
+          )}
+        </Menu>
 
         <Box flexGrow={1} />
 
         <Stack direction="row" spacing={1.5} alignItems="center">
           <Chip
-            label={`Role: ${user?.role?.name || "User"}`}
+            label={user?.role?.name || "Buyer"}
             size="small"
             sx={{
               display: { xs: "none", sm: "inline-flex" },
-              bgcolor: "secondary.light",
-              color: "secondary.dark",
+              bgcolor: "primary.light",
+              color: "primary.main",
               fontWeight: 600,
             }}
           />

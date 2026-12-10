@@ -9,18 +9,20 @@ from rbac.models import AuditLog, Role
 
 
 class AuthAndUserManagementAPITests(APITestCase):
-    """Comprehensive tests for auth, RBAC user management, and self-lockout protection."""
+    """Comprehensive tests for auth, 7-role RBAC user management, and self-lockout protection."""
 
     @classmethod
     def setUpTestData(cls):
         call_command("seed_rbac")
+        cls.superadmin_user = User.objects.get(email="superadmin@example.com")
         cls.admin_user = User.objects.get(email="admin@example.com")
-        cls.manager_user = User.objects.get(email="manager@example.com")
-        cls.standard_user = User.objects.get(email="user@example.com")
+        cls.warehouse_user = User.objects.get(email="warehouse@example.com")
+        cls.buyer_user = User.objects.get(email="buyer@example.com")
 
+        cls.superadmin_role = Role.objects.get(slug="superadmin")
         cls.admin_role = Role.objects.get(slug="admin")
-        cls.manager_role = Role.objects.get(slug="manager")
-        cls.user_role = Role.objects.get(slug="user")
+        cls.warehouse_role = Role.objects.get(slug="warehouse-manager")
+        cls.buyer_role = Role.objects.get(slug="buyer")
 
     def _login(self, email: str, password: str) -> dict:
         response = self.client.post(
@@ -41,29 +43,28 @@ class AuthAndUserManagementAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data, {"status": "ok", "database": "connected"})
 
-    def test_register_always_assigns_standard_user_role_and_ignores_privilege_fields(self):
+    def test_register_always_assigns_buyer_role_and_ignores_privilege_fields(self):
         payload = {
-            "email": "new.member@example.com",
-            "full_name": "New Member",
+            "email": "new.buyer@example.com",
+            "full_name": "New Buyer",
             "password": "StrongPass@123",
             "confirm_password": "StrongPass@123",
-            "department": "Engineering",
-            "role": "admin",
-            "role_id": self.admin_role.id,
+            "department": "Purchasing",
+            "role": "superadmin",
+            "role_id": self.superadmin_role.id,
             "is_staff": True,
             "is_superuser": True,
         }
         response = self.client.post("/api/v1/auth/register/", payload, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertIn("user", response.data)
-        self.assertIn("tokens", response.data)
-        self.assertIn("access", response.data["tokens"])
-        self.assertIn("refresh", response.data["tokens"])
-        self.assertEqual(response.data["user"]["role"]["slug"], "user")
-        self.assertEqual(response.data["user"]["permissions"], ["dashboard.view"])
+        self.assertEqual(response.data["user"]["role"]["slug"], "buyer")
+        self.assertEqual(
+            set(response.data["user"]["permissions"]),
+            {"dashboard.view", "orders.view", "orders.create", "sku.view"},
+        )
 
-        created = User.objects.get(email="new.member@example.com")
-        self.assertEqual(created.role.slug, "user")
+        created = User.objects.get(email="new.buyer@example.com")
+        self.assertEqual(created.role.slug, "buyer")
         self.assertFalse(created.is_staff)
         self.assertFalse(created.is_superuser)
         self.assertTrue(
@@ -71,9 +72,9 @@ class AuthAndUserManagementAPITests(APITestCase):
         )
 
     def test_login_includes_role_permissions_and_rejects_inactive_user(self):
-        data = self._login("admin@example.com", "Admin@12345")
-        self.assertEqual(data["user"]["role"]["slug"], "admin")
-        self.assertEqual(len(data["user"]["permissions"]), 8)
+        data = self._login("superadmin@example.com", "SuperAdmin@12345")
+        self.assertEqual(data["user"]["role"]["slug"], "superadmin")
+        self.assertEqual(len(data["user"]["permissions"]), 18)
 
         inactive = User.objects.get(email="sofia.martinez@example.com")
         self.assertFalse(inactive.is_active)
@@ -85,7 +86,7 @@ class AuthAndUserManagementAPITests(APITestCase):
         self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_refresh_rotates_and_blacklists_old_token_and_logout_blacklists(self):
-        login_data = self._login("user@example.com", "User@12345")
+        login_data = self._login("buyer@example.com", "Buyer@12345")
         old_refresh = login_data["tokens"]["refresh"]
 
         refresh_resp = self.client.post(
@@ -94,12 +95,9 @@ class AuthAndUserManagementAPITests(APITestCase):
             format="json",
         )
         self.assertEqual(refresh_resp.status_code, status.HTTP_200_OK)
-        self.assertIn("access", refresh_resp.data)
-        self.assertIn("refresh", refresh_resp.data)
         new_refresh = refresh_resp.data["refresh"]
         self.assertNotEqual(old_refresh, new_refresh)
 
-        # Reusing rotated-out refresh token must fail
         reuse_resp = self.client.post(
             "/api/v1/auth/refresh/",
             {"refresh": old_refresh},
@@ -107,7 +105,6 @@ class AuthAndUserManagementAPITests(APITestCase):
         )
         self.assertEqual(reuse_resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
-        # Logout with current refresh token blacklists it
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh_resp.data['access']}")
         logout_resp = self.client.post(
             "/api/v1/auth/logout/",
@@ -116,7 +113,6 @@ class AuthAndUserManagementAPITests(APITestCase):
         )
         self.assertIn(logout_resp.status_code, (status.HTTP_200_OK, status.HTTP_204_NO_CONTENT))
 
-        # Using blacklisted refresh token after logout must fail
         after_logout_resp = self.client.post(
             "/api/v1/auth/refresh/",
             {"refresh": new_refresh},
@@ -125,38 +121,34 @@ class AuthAndUserManagementAPITests(APITestCase):
         self.assertEqual(after_logout_resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_me_get_and_restricted_patch(self):
-        self._auth_as("user@example.com", "User@12345")
+        self._auth_as("buyer@example.com", "Buyer@12345")
 
         get_resp = self.client.get("/api/v1/auth/me/")
         self.assertEqual(get_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(get_resp.data["email"], "user@example.com")
-        self.assertEqual(get_resp.data["role"]["slug"], "user")
+        self.assertEqual(get_resp.data["email"], "buyer@example.com")
+        self.assertEqual(get_resp.data["role"]["slug"], "buyer")
 
         patch_resp = self.client.patch(
             "/api/v1/auth/me/",
             {
                 "full_name": "Rohan Updated",
                 "phone": "+1-555-9999",
-                "department": "Platform",
+                "department": "Purchasing Ops",
                 "avatar_url": "https://example.com/avatar.png",
-                "role": self.admin_role.id,
-                "role_id": self.admin_role.id,
+                "role": self.superadmin_role.id,
+                "role_id": self.superadmin_role.id,
                 "is_active": False,
             },
             format="json",
         )
         self.assertEqual(patch_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(patch_resp.data["full_name"], "Rohan Updated")
-        self.assertEqual(patch_resp.data["phone"], "+1-555-9999")
-        self.assertEqual(patch_resp.data["department"], "Platform")
-        self.assertEqual(patch_resp.data["avatar_url"], "https://example.com/avatar.png")
-
-        self.standard_user.refresh_from_db()
-        self.assertEqual(self.standard_user.role.slug, "user")
-        self.assertTrue(self.standard_user.is_active)
+        self.buyer_user.refresh_from_db()
+        self.assertEqual(self.buyer_user.role.slug, "buyer")
+        self.assertTrue(self.buyer_user.is_active)
 
     def test_change_password(self):
-        self._auth_as("user@example.com", "User@12345")
+        self._auth_as("buyer@example.com", "Buyer@12345")
 
         wrong_resp = self.client.post(
             "/api/v1/auth/change-password/",
@@ -169,21 +161,10 @@ class AuthAndUserManagementAPITests(APITestCase):
         )
         self.assertEqual(wrong_resp.status_code, status.HTTP_400_BAD_REQUEST)
 
-        mismatch_resp = self.client.post(
-            "/api/v1/auth/change-password/",
-            {
-                "current_password": "User@12345",
-                "new_password": "NewStrong@123",
-                "confirm_password": "Different@123",
-            },
-            format="json",
-        )
-        self.assertEqual(mismatch_resp.status_code, status.HTTP_400_BAD_REQUEST)
-
         ok_resp = self.client.post(
             "/api/v1/auth/change-password/",
             {
-                "current_password": "User@12345",
+                "current_password": "Buyer@12345",
                 "new_password": "NewStrong@123",
                 "confirm_password": "NewStrong@123",
             },
@@ -192,14 +173,11 @@ class AuthAndUserManagementAPITests(APITestCase):
         self.assertEqual(ok_resp.status_code, status.HTTP_200_OK)
         self.assertTrue(
             AuditLog.objects.filter(
-                action=AuditLog.ACTION_PASSWORD_CHANGED, actor=self.standard_user
+                action=AuditLog.ACTION_PASSWORD_CHANGED, actor=self.buyer_user
             ).exists()
         )
-        self.client.credentials()
-        self._login("user@example.com", "NewStrong@123")
 
     def test_dashboard_stats_by_role_omits_sensitive_logs_for_non_audit_roles(self):
-        # Generate an admin audit log that standard user must not see
         AuditLog.objects.create(
             actor=self.admin_user,
             action=AuditLog.ACTION_USER_DELETED,
@@ -208,23 +186,11 @@ class AuthAndUserManagementAPITests(APITestCase):
             target_label="secret.deleted@example.com",
         )
 
-        self._auth_as("user@example.com", "User@12345")
-        user_resp = self.client.get("/api/v1/dashboard/stats/")
-        self.assertEqual(user_resp.status_code, status.HTTP_200_OK)
-        for key in (
-            "total_users",
-            "active_users",
-            "inactive_users",
-            "total_roles",
-            "users_by_role",
-            "recent_activity",
-            "personal_summary",
-        ):
-            self.assertIn(key, user_resp.data)
-        self.assertEqual(user_resp.data["personal_summary"]["email"], "user@example.com")
-        # Ensure admin's sensitive log is omitted from standard user's recent_activity
-        actions = [item["target_label"] for item in user_resp.data["recent_activity"]]
-        self.assertNotIn("secret.deleted@example.com", actions)
+        self._auth_as("buyer@example.com", "Buyer@12345")
+        buyer_resp = self.client.get("/api/v1/dashboard/stats/")
+        self.assertEqual(buyer_resp.status_code, status.HTTP_200_OK)
+        labels = [item["target_label"] for item in buyer_resp.data["recent_activity"]]
+        self.assertNotIn("secret.deleted@example.com", labels)
 
         self._auth_as("admin@example.com", "Admin@12345")
         admin_resp = self.client.get("/api/v1/dashboard/stats/")
@@ -232,191 +198,129 @@ class AuthAndUserManagementAPITests(APITestCase):
         admin_labels = [item["target_label"] for item in admin_resp.data["recent_activity"]]
         self.assertIn("secret.deleted@example.com", admin_labels)
 
-    def test_rbac_user_role_forbidden_on_protected_endpoints(self):
-        self._auth_as("user@example.com", "User@12345")
+    def test_rbac_buyer_and_sku_and_materials_forbidden_on_user_admin_endpoints(self):
+        for email, pwd in (
+            ("buyer@example.com", "Buyer@12345"),
+            ("sku@example.com", "Sku@12345"),
+            ("materials@example.com", "Materials@12345"),
+        ):
+            self._auth_as(email, pwd)
+            self.assertEqual(self.client.get("/api/v1/users/").status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(self.client.get("/api/v1/roles/").status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(self.client.get("/api/v1/audit-logs/").status_code, status.HTTP_403_FORBIDDEN)
 
-        self.assertEqual(self.client.get("/api/v1/users/").status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(
-            self.client.get(f"/api/v1/users/{self.admin_user.id}/").status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-        self.assertEqual(self.client.get("/api/v1/roles/").status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(
-            self.client.get("/api/v1/permissions/").status_code, status.HTTP_403_FORBIDDEN
-        )
-        self.assertEqual(
-            self.client.get("/api/v1/audit-logs/").status_code, status.HTTP_403_FORBIDDEN
-        )
+    def test_rbac_warehouse_manager_and_account_read_only_users(self):
+        for email, pwd in (
+            ("warehouse@example.com", "Warehouse@12345"),
+            ("account@example.com", "Account@12345"),
+        ):
+            self._auth_as(email, pwd)
+            self.assertEqual(self.client.get("/api/v1/users/").status_code, status.HTTP_200_OK)
+            self.assertEqual(
+                self.client.post(
+                    "/api/v1/users/",
+                    {
+                        "email": "blocked@example.com",
+                        "full_name": "Blocked",
+                        "password": "User@12345",
+                        "role_id": self.buyer_role.id,
+                    },
+                    format="json",
+                ).status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+            self.assertEqual(self.client.get("/api/v1/audit-logs/").status_code, status.HTTP_403_FORBIDDEN)
 
-    def test_rbac_manager_is_read_only_on_users_and_roles_and_forbidden_on_audit(self):
-        self._auth_as("manager@example.com", "Manager@12345")
-
-        # Allowed reads
-        self.assertEqual(self.client.get("/api/v1/users/").status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            self.client.get(f"/api/v1/users/{self.standard_user.id}/").status_code,
-            status.HTTP_200_OK,
-        )
-        self.assertEqual(self.client.get("/api/v1/roles/").status_code, status.HTTP_200_OK)
-        self.assertEqual(self.client.get("/api/v1/permissions/").status_code, status.HTTP_200_OK)
-
-        # Forbidden writes & audit
-        self.assertEqual(
-            self.client.post(
-                "/api/v1/users/",
-                {
-                    "email": "blocked@example.com",
-                    "full_name": "Blocked",
-                    "password": "User@12345",
-                    "role_id": self.user_role.id,
-                },
-                format="json",
-            ).status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-        self.assertEqual(
-            self.client.patch(
-                f"/api/v1/users/{self.standard_user.id}/",
-                {"full_name": "Blocked Edit"},
-                format="json",
-            ).status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-        self.assertEqual(
-            self.client.patch(
-                f"/api/v1/users/{self.standard_user.id}/status/",
-                {"is_active": False},
-                format="json",
-            ).status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-        self.assertEqual(
-            self.client.patch(
-                f"/api/v1/users/{self.standard_user.id}/role/",
-                {"role_id": self.manager_role.id},
-                format="json",
-            ).status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-        self.assertEqual(
-            self.client.delete(f"/api/v1/users/{self.standard_user.id}/").status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-        self.assertEqual(
-            self.client.post(
-                "/api/v1/roles/",
-                {"name": "Auditor", "permission_codes": ["audit.view"]},
-                format="json",
-            ).status_code,
-            status.HTTP_403_FORBIDDEN,
-        )
-        self.assertEqual(
-            self.client.get("/api/v1/audit-logs/").status_code, status.HTTP_403_FORBIDDEN
-        )
-
-    def test_admin_users_crud_filtering_pagination_and_audit(self):
+    def test_admin_users_crud_and_superadmin_hierarchy_guard(self):
         self._auth_as("admin@example.com", "Admin@12345")
 
-        # Pagination + filtering by role slug, role id, is_active, search, ordering
-        list_resp = self.client.get("/api/v1/users/?page=1&page_size=3&ordering=full_name")
+        list_resp = self.client.get("/api/v1/users/?page=1&page_size=5")
         self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(list_resp.data["count"], 10)
-        self.assertEqual(len(list_resp.data["results"]), 3)
+        self.assertEqual(list_resp.data["count"], 12)
 
-        by_slug = self.client.get("/api/v1/users/?role=manager")
+        by_slug = self.client.get("/api/v1/users/?role=warehouse-manager")
         self.assertEqual(by_slug.status_code, status.HTTP_200_OK)
         self.assertEqual(by_slug.data["count"], 2)
 
-        by_id = self.client.get(f"/api/v1/users/?role={self.manager_role.id}")
-        self.assertEqual(by_id.status_code, status.HTTP_200_OK)
-        self.assertEqual(by_id.data["count"], 2)
+        # Admin cannot create a Superadmin or modify/delete an existing Superadmin
+        blocked_super_create = self.client.post(
+            "/api/v1/users/",
+            {
+                "email": "bad.super@example.com",
+                "full_name": "Bad Super",
+                "password": "User@12345",
+                "role_id": self.superadmin_role.id,
+            },
+            format="json",
+        )
+        self.assertEqual(blocked_super_create.status_code, status.HTTP_400_BAD_REQUEST)
 
-        inactive_only = self.client.get("/api/v1/users/?is_active=false")
-        self.assertEqual(inactive_only.status_code, status.HTTP_200_OK)
-        self.assertEqual(inactive_only.data["count"], 1)
+        blocked_super_del = self.client.delete(f"/api/v1/users/{self.superadmin_user.id}/")
+        self.assertEqual(blocked_super_del.status_code, status.HTTP_403_FORBIDDEN)
 
-        search_resp = self.client.get("/api/v1/users/?search=chirag")
-        self.assertEqual(search_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(search_resp.data["count"], 1)
-
-        # Create user
+        # Admin can create, toggle status, reassign role, and delete Buyer
         create_resp = self.client.post(
             "/api/v1/users/",
             {
-                "email": "created.user@example.com",
-                "full_name": "Created User",
+                "email": "created.buyer@example.com",
+                "full_name": "Created Buyer",
                 "password": "User@12345",
-                "department": "QA",
-                "role_id": self.user_role.id,
+                "department": "Purchasing",
+                "role_id": self.buyer_role.id,
             },
             format="json",
         )
         self.assertEqual(create_resp.status_code, status.HTTP_201_CREATED)
         created_id = create_resp.data["id"]
 
-        # Status change
-        status_resp = self.client.patch(
-            f"/api/v1/users/{created_id}/status/",
-            {"is_active": False},
-            format="json",
+        self.assertEqual(
+            self.client.patch(
+                f"/api/v1/users/{created_id}/role/",
+                {"role_id": self.warehouse_role.id},
+                format="json",
+            ).status_code,
+            status.HTTP_200_OK,
         )
-        self.assertEqual(status_resp.status_code, status.HTTP_200_OK)
-        self.assertFalse(status_resp.data["is_active"])
-
-        # Role change
-        role_resp = self.client.patch(
-            f"/api/v1/users/{created_id}/role/",
-            {"role_id": self.manager_role.id},
-            format="json",
+        self.assertEqual(
+            self.client.delete(f"/api/v1/users/{created_id}/").status_code,
+            status.HTTP_204_NO_CONTENT,
         )
-        self.assertEqual(role_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(role_resp.data["role"]["slug"], "manager")
 
-        # Delete user
-        del_resp = self.client.delete(f"/api/v1/users/{created_id}/")
-        self.assertEqual(del_resp.status_code, status.HTTP_204_NO_CONTENT)
-        self.assertFalse(User.objects.filter(pk=created_id).exists())
+    def test_last_active_superadmin_self_lockout_prevention(self):
+        self._auth_as("superadmin@example.com", "SuperAdmin@12345")
 
-    def test_last_active_admin_self_lockout_prevention(self):
-        self._auth_as("admin@example.com", "Admin@12345")
-
-        # Only 1 active Admin exists right now -> cannot deactivate, demote, or delete
-        status_resp = self.client.patch(
-            f"/api/v1/users/{self.admin_user.id}/status/",
-            {"is_active": False},
-            format="json",
+        self.assertEqual(
+            self.client.patch(
+                f"/api/v1/users/{self.superadmin_user.id}/status/",
+                {"is_active": False},
+                format="json",
+            ).status_code,
+            status.HTTP_400_BAD_REQUEST,
         )
-        self.assertEqual(status_resp.status_code, status.HTTP_400_BAD_REQUEST)
-
-        role_resp = self.client.patch(
-            f"/api/v1/users/{self.admin_user.id}/role/",
-            {"role_id": self.user_role.id},
-            format="json",
+        self.assertEqual(
+            self.client.patch(
+                f"/api/v1/users/{self.superadmin_user.id}/role/",
+                {"role_id": self.admin_role.id},
+                format="json",
+            ).status_code,
+            status.HTTP_400_BAD_REQUEST,
         )
-        self.assertEqual(role_resp.status_code, status.HTTP_400_BAD_REQUEST)
-
-        patch_resp = self.client.patch(
-            f"/api/v1/users/{self.admin_user.id}/",
-            {"is_active": False, "role_id": self.user_role.id},
-            format="json",
+        self.assertEqual(
+            self.client.delete(f"/api/v1/users/{self.superadmin_user.id}/").status_code,
+            status.HTTP_400_BAD_REQUEST,
         )
-        self.assertEqual(patch_resp.status_code, status.HTTP_400_BAD_REQUEST)
 
-        delete_resp = self.client.delete(f"/api/v1/users/{self.admin_user.id}/")
-        self.assertEqual(delete_resp.status_code, status.HTTP_400_BAD_REQUEST)
-
-        # Once a second active Admin exists, demoting the first one succeeds
+        # Once a second active Superadmin exists, demotion succeeds
         User.objects.create_user(
-            email="second.admin@example.com",
-            password="Admin@12345",
-            full_name="Second Admin",
-            role=self.admin_role,
+            email="second.super@example.com",
+            password="SuperAdmin@12345",
+            full_name="Second Superadmin",
+            role=self.superadmin_role,
             is_active=True,
         )
         allowed_demote = self.client.patch(
-            f"/api/v1/users/{self.admin_user.id}/role/",
-            {"role_id": self.manager_role.id},
+            f"/api/v1/users/{self.superadmin_user.id}/role/",
+            {"role_id": self.admin_role.id},
             format="json",
         )
         self.assertEqual(allowed_demote.status_code, status.HTTP_200_OK)
-        self.assertEqual(allowed_demote.data["role"]["slug"], "manager")

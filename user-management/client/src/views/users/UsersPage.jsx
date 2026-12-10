@@ -49,7 +49,8 @@ import {
 } from '../shared/rbacHelpers';
 
 export default function UsersPage() {
-  const { user: currentUser, hasPermission } = useAuth();
+  const { user: currentUser, hasPermission, hasRole } = useAuth();
+  const isSuperadmin = hasRole('superadmin');
   const canCreate = hasPermission('users.create');
   const canEdit = hasPermission('users.edit');
   const canDelete = hasPermission('users.delete');
@@ -294,6 +295,8 @@ export default function UsersPage() {
                 users.map((row) => {
                   const roleStyle = getRoleChipStyle(row.role?.slug || row.role?.name);
                   const isSelf = row.id === currentUser?.id;
+                  const targetIsSuperadmin = row.role?.slug === 'superadmin';
+                  const hierarchyLocked = targetIsSuperadmin && !isSuperadmin;
 
                   return (
                     <TableRow
@@ -357,13 +360,21 @@ export default function UsersPage() {
 
                       <TableCell>
                         {canEdit ? (
-                          <Tooltip title={isSelf ? 'You cannot deactivate your own account' : 'Toggle active status'}>
+                          <Tooltip
+                            title={
+                              isSelf
+                                ? 'You cannot deactivate your own account'
+                                : hierarchyLocked
+                                  ? 'Only a Superadmin can change a Superadmin status'
+                                  : 'Toggle active status'
+                            }
+                          >
                             <span>
                               <Stack direction="row" spacing={1} alignItems="center">
                                 <Switch
                                   size="small"
                                   checked={Boolean(row.is_active)}
-                                  disabled={isSelf || togglingUserId === row.id}
+                                  disabled={isSelf || hierarchyLocked || togglingUserId === row.id}
                                   onChange={() => handleToggleStatus(row)}
                                   color="primary"
                                 />
@@ -397,20 +408,35 @@ export default function UsersPage() {
                         <TableCell align="right">
                           <Stack direction="row" spacing={0.5} justifyContent="flex-end">
                             {canEdit && (
-                              <Tooltip title="Edit user">
-                                <IconButton size="small" onClick={() => handleOpenEdit(row)} sx={{ color: '#5D87FF' }}>
-                                  <IconEdit size={18} />
-                                </IconButton>
-                              </Tooltip>
-                            )}
-                            {canDelete && (
-                              <Tooltip title={isSelf ? 'You cannot delete your own account' : 'Delete user'}>
+                              <Tooltip title={hierarchyLocked ? 'Only a Superadmin can edit a Superadmin' : 'Edit user'}>
                                 <span>
                                   <IconButton
                                     size="small"
-                                    disabled={isSelf}
+                                    disabled={hierarchyLocked}
+                                    onClick={() => handleOpenEdit(row)}
+                                    sx={{ color: hierarchyLocked ? 'text.disabled' : '#5D87FF' }}
+                                  >
+                                    <IconEdit size={18} />
+                                  </IconButton>
+                                </span>
+                              </Tooltip>
+                            )}
+                            {canDelete && (
+                              <Tooltip
+                                title={
+                                  isSelf
+                                    ? 'You cannot delete your own account'
+                                    : hierarchyLocked
+                                      ? 'Only a Superadmin can delete a Superadmin'
+                                      : 'Delete user'
+                                }
+                              >
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    disabled={isSelf || hierarchyLocked}
                                     onClick={() => setDeletingUser(row)}
-                                    sx={{ color: isSelf ? 'text.disabled' : '#FA896B' }}
+                                    sx={{ color: isSelf || hierarchyLocked ? 'text.disabled' : '#FA896B' }}
                                   >
                                     <IconTrash size={18} />
                                   </IconButton>
@@ -452,6 +478,7 @@ export default function UsersPage() {
         user={editingUser}
         roles={roles}
         currentUserId={currentUser?.id}
+        isSuperadmin={isSuperadmin}
       />
 
       <DeleteUserDialog

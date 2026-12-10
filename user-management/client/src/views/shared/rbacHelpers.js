@@ -59,9 +59,13 @@ export function parseApiError(error, fallbackMessage = 'Something went wrong. Pl
  * Modernize theme-matched pill colors for standard and custom roles.
  */
 const ROLE_CHIP_STYLES = {
+  superadmin: { bg: '#FDEDE8', color: '#FA896B' },
   admin: { bg: '#ECF2FF', color: '#5D87FF' },
-  manager: { bg: '#E8F7FF', color: '#23AFDB' },
-  user: { bg: '#E6FFFA', color: '#0F9D84' },
+  'warehouse-manager': { bg: '#E6FFFA', color: '#0F9D84' },
+  'sku-manager': { bg: '#FEF5E5', color: '#C78200' },
+  materials: { bg: '#F3E8FF', color: '#7C3AED' },
+  account: { bg: '#E8F7FF', color: '#23AFDB' },
+  buyer: { bg: '#F2F6FA', color: '#5A6A85' },
 };
 
 export function getRoleChipStyle(roleSlug = '') {
