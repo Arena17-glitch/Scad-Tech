@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.db import models
+
+
+class UserManager(BaseUserManager):
+    """Custom manager for email-based authentication."""
+
+    def create_user(self, email: str, password: str | None = None, **extra_fields):
+        if not email:
+            raise ValueError("An email address is required.")
+        normalized_email = self.normalize_email(email).strip().lower()
+        user = self.model(email=normalized_email, **extra_fields)
+        if password:
+            user.set_password(password)
+        else:
+            user.set_unusable_password()
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self, email: str, password: str | None = None, **extra_fields):
+        extra_fields.setdefault("is_staff", True)
+        extra_fields.setdefault("is_superuser", True)
+        extra_fields.setdefault("is_active", True)
+
+        if extra_fields.get("is_staff") is not True:
+            raise ValueError("Superuser must have is_staff=True.")
+        if extra_fields.get("is_superuser") is not True:
+            raise ValueError("Superuser must have is_superuser=True.")
+
+        if extra_fields.get("role") is None:
+            from rbac.models import Role
+
+            admin_role = Role.objects.filter(slug="admin").first()
+            if admin_role is not None:
+                extra_fields["role"] = admin_role
+
+        return self.create_user(email, password, **extra_fields)
+
+
+class User(AbstractBaseUser, PermissionsMixin):
+    """Custom user model with email login and single primary RBAC role."""
+
+    email = models.EmailField(unique=True, db_index=True)
+    full_name = models.CharField(max_length=255)
+    phone = models.CharField(max_length=30, blank=True, default="")
+    department = models.CharField(max_length=100, blank=True, default="")
+    avatar_url = models.CharField(max_length=500, blank=True, default="")
+    role = models.ForeignKey(
+        "rbac.Role",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="users",
+    )
+    is_active = models.BooleanField(default=True)
+    is_staff = models.BooleanField(default=False)
+    is_superuser = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = UserManager()
+
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["full_name"]
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        role_name = self.role.name if self.role else "No Role"
+        return f"{self.email} ({role_name})"
+
+    def get_permission_codes(self) -> list[str]:
+        if not self.role:
+            return []
+        return list(self.role.permissions.order_by("id").values_list("code", flat=True))
+
+    def has_rbac_permission(self, permission_code: str) -> bool:
+        if not self.is_active or not self.role_id:
+            return False
+        return self.role.permissions.filter(code=permission_code).exists()
