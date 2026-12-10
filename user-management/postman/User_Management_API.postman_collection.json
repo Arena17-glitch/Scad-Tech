@@ -1,0 +1,613 @@
+{
+  "info": {
+    "_postman_id": "8f3c7e1a-4b2d-4c8e-9a10-2d6f8b1c4e90",
+    "name": "User Management RBAC API (Django + React)",
+    "description": "Complete Postman Collection for the Role-Based User Management Module (Django REST Framework + SimpleJWT).\n\nHow to use:\n1. Import this collection and `User_Management_Local.postman_environment.json`.\n2. Run `Auth > Login (Admin)` first — its Test script automatically saves `access_token` and `refresh_token`.\n3. All protected endpoints inherit `Bearer {{access_token}}` automatically.\n4. Run `Users > Create User` or `Roles & Permissions > Create Role` to auto-populate `created_user_id` / `created_role_id`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000", "type": "string" },
+    { "key": "access_token", "value": "", "type": "string" },
+    { "key": "refresh_token", "value": "", "type": "string" },
+    { "key": "created_user_id", "value": "2", "type": "string" },
+    { "key": "created_role_id", "value": "4", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01. Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "health", ""]
+            },
+            "description": "Verify Django API and database connectivity."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Authentication & Profile",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "if (data.tokens) {",
+                  "    pm.collectionVariables.set('access_token', data.tokens.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.tokens.refresh);",
+                  "    pm.environment.set('access_token', data.tokens.access);",
+                  "    pm.environment.set('refresh_token', data.tokens.refresh);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Sarah Connor\",\n  \"email\": \"sarah@example.com\",\n  \"password\": \"StrongPass@123\",\n  \"confirm_password\": \"StrongPass@123\",\n  \"department\": \"Engineering\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register", ""]
+            },
+            "description": "Public registration endpoint. Always assigns the default 'User' role regardless of any role field sent."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeded (200)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('Tokens returned', function () {",
+                  "    pm.expect(data.tokens).to.have.property('access');",
+                  "    pm.expect(data.tokens).to.have.property('refresh');",
+                  "});",
+                  "if (data.tokens) {",
+                  "    pm.collectionVariables.set('access_token', data.tokens.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.tokens.refresh);",
+                  "    pm.environment.set('access_token', data.tokens.access);",
+                  "    pm.environment.set('refresh_token', data.tokens.refresh);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"Admin@12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login", ""]
+            },
+            "description": "Logs in as seeded Admin and saves access + refresh JWT tokens automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Manager)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.tokens) {",
+                  "    pm.collectionVariables.set('access_token', data.tokens.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.tokens.refresh);",
+                  "    pm.environment.set('access_token', data.tokens.access);",
+                  "    pm.environment.set('refresh_token', data.tokens.refresh);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"manager@example.com\",\n  \"password\": \"Manager@12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login", ""]
+            },
+            "description": "Logs in as seeded Manager to verify RBAC read-only permissions and 403 restrictions on Admin mutations."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Standard User)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.tokens) {",
+                  "    pm.collectionVariables.set('access_token', data.tokens.access);",
+                  "    pm.collectionVariables.set('refresh_token', data.tokens.refresh);",
+                  "    pm.environment.set('access_token', data.tokens.access);",
+                  "    pm.environment.set('refresh_token', data.tokens.refresh);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"User@12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login", ""]
+            },
+            "description": "Logs in as seeded Standard User to verify 403 Forbidden on /users/, /roles/, and /audit-logs/."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const data = pm.response.json();",
+                  "if (data.access) {",
+                  "    pm.collectionVariables.set('access_token', data.access);",
+                  "    pm.environment.set('access_token', data.access);",
+                  "}",
+                  "if (data.refresh) {",
+                  "    pm.collectionVariables.set('refresh_token', data.refresh);",
+                  "    pm.environment.set('refresh_token', data.refresh);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "refresh", ""]
+            },
+            "description": "Rotates refresh token and returns a new access token."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current User (Me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me", ""]
+            },
+            "description": "Returns authenticated user profile, assigned role, and effective permission codes."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Current User Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Updated Display Name\",\n  \"phone\": \"+1-555-0199\",\n  \"department\": \"Product\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me", ""]
+            },
+            "description": "Updates own non-privileged profile fields. Role and is_active cannot be modified here."
+          },
+          "response": []
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"Admin@12345\",\n  \"new_password\": \"AdminNew@12345\",\n  \"confirm_password\": \"AdminNew@12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "change-password", ""]
+            },
+            "description": "Changes the authenticated user's password after validating current_password."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout (Blacklist Refresh Token)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout", ""]
+            },
+            "description": "Blacklists the current refresh token so it can no longer be used."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Dashboard",
+      "item": [
+        {
+          "name": "Get Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dashboard/stats/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "dashboard", "stats", ""]
+            },
+            "description": "Returns role-aware KPI metrics, users-by-role breakdown, and recent activity."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Users Management (RBAC)",
+      "item": [
+        {
+          "name": "List Users (Search, Filter, Paginate)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/?page=1&page_size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", ""],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "10" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "role", "value": "manager", "disabled": true },
+                { "key": "is_active", "value": "true", "disabled": true },
+                { "key": "ordering", "value": "-created_at", "disabled": true }
+              ]
+            },
+            "description": "Allowed for users with `users.view` permission (Admin, Manager). Standard User receives 403."
+          },
+          "response": []
+        },
+        {
+          "name": "Create User (Admin Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    if (data.id) {",
+                  "        pm.collectionVariables.set('created_user_id', String(data.id));",
+                  "        pm.environment.set('created_user_id', String(data.id));",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Alex Rivera\",\n  \"email\": \"alex.rivera@example.com\",\n  \"password\": \"Welcome@123\",\n  \"role_id\": 2,\n  \"department\": \"Operations\",\n  \"phone\": \"+1-555-0144\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", ""]
+            },
+            "description": "Requires `users.create` (Admin only). Automatically stores `created_user_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{created_user_id}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "{{created_user_id}}", ""]
+            },
+            "description": "Allowed for `users.view` (Admin, Manager) or the user requesting their own record."
+          },
+          "response": []
+        },
+        {
+          "name": "Update User (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Alex Rivera Jr.\",\n  \"department\": \"Platform\",\n  \"phone\": \"+1-555-0188\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{created_user_id}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "{{created_user_id}}", ""]
+            },
+            "description": "Requires `users.edit` (Admin only)."
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle User Active Status (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{created_user_id}}/status/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "{{created_user_id}}", "status", ""]
+            },
+            "description": "Activates or deactivates a user. Blocks self-deactivation."
+          },
+          "response": []
+        },
+        {
+          "name": "Assign User Role (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role_id\": 3\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{created_user_id}}/role/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "{{created_user_id}}", "role", ""]
+            },
+            "description": "Changes a user's assigned role. Prevents removing the last active Admin."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{created_user_id}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "{{created_user_id}}", ""]
+            },
+            "description": "Requires `users.delete` (Admin only). Prevents self-deletion."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Roles & Permissions (RBAC)",
+      "item": [
+        {
+          "name": "List All System Permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/permissions/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "permissions", ""]
+            },
+            "description": "Returns the catalog of all granular permission codes (e.g., users.view, users.create, roles.manage)."
+          },
+          "response": []
+        },
+        {
+          "name": "List Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles", ""]
+            },
+            "description": "Allowed for `roles.view` (Admin, Manager)."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Custom Role (Admin Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    if (data.id) {",
+                  "        pm.collectionVariables.set('created_role_id', String(data.id));",
+                  "        pm.environment.set('created_role_id', String(data.id));",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Auditor\",\n  \"slug\": \"auditor\",\n  \"description\": \"Can view users, roles, and audit logs without modifying records.\",\n  \"permission_codes\": [\n    \"dashboard.view\",\n    \"users.view\",\n    \"roles.view\",\n    \"audit.view\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles", ""]
+            },
+            "description": "Requires `roles.manage` (Admin only)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Role By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles/{{created_role_id}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles", "{{created_role_id}}", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Role & Permissions (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated auditor permissions.\",\n  \"permission_codes\": [\n    \"dashboard.view\",\n    \"users.view\",\n    \"audit.view\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles/{{created_role_id}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles", "{{created_role_id}}", ""]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Custom Role (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles/{{created_role_id}}/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles", "{{created_role_id}}", ""]
+            },
+            "description": "Deletes a custom role. Blocked for system roles (`Admin`, `Manager`, `User`) or roles with assigned users."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06. Audit Logs (Admin Only)",
+      "item": [
+        {
+          "name": "List Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/audit-logs/?page=1&page_size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "audit-logs", ""],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "20" },
+                { "key": "action", "value": "ROLE_CHANGED", "disabled": true },
+                { "key": "search", "value": "", "disabled": true }
+              ]
+            },
+            "description": "Requires `audit.view` (Admin only)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
