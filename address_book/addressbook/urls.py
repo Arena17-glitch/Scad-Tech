@@ -5,7 +5,7 @@ from . import views
 app_name = 'addressbook'
 
 urlpatterns = [
-    path('', views.dashboard, name='dashboard'),
+    path('', views.api_root, name='api_root'),
     path('api/intake/', views.intake_records, name='intake_records'),
     path('api/intake/<str:mongo_id>/retry/', views.retry_intake_record, name='retry_intake_record'),
     path('api/pipeline/status/', views.pipeline_status, name='pipeline_status'),

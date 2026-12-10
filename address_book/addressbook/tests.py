@@ -359,7 +359,7 @@ class ChangeStreamUnitTests(TestCase):
         self.assertEqual(state.value, {'_data': 'token-123'})
 
 
-class ApiAndUiTests(TestCase):
+class ApiTests(TestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -387,9 +387,11 @@ class ApiAndUiTests(TestCase):
             MONGO_COLLECTION_NAME=self.collection_name,
             PIPELINE_SHIFT_MODE='delete',
         ):
-            # 1. Dashboard loads
+            # 1. API root loads without templates
             resp = self.client.get('/')
             self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp['Content-Type'], 'application/json')
+            self.assertIn('endpoints', resp.json())
 
             # 2. Intake endpoint stores in MongoDB only
             intake_resp = self.client.post(

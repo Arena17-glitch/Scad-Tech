@@ -3,7 +3,7 @@ from typing import Any
 
 from django.db.models import Q
 from django.http import HttpRequest, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from pymongo.errors import PyMongoError
@@ -80,9 +80,21 @@ def _serialize_sync_log(log: PipelineSyncLog) -> dict[str, Any]:
 
 
 @require_GET
-def dashboard(request: HttpRequest):
-    """Render the interactive Address Book & MongoDB->PostgreSQL Pipeline UI."""
-    return render(request, 'addressbook/dashboard.html')
+def api_root(request: HttpRequest):
+    """Return API overview and available Model-View endpoints."""
+    return JsonResponse({
+        'service': 'Address Book (Model-View JSON API)',
+        'endpoints': {
+            'intake': '/api/intake/',
+            'intake_retry': '/api/intake/<mongo_id>/retry/',
+            'pipeline_status': '/api/pipeline/status/',
+            'pipeline_trigger': '/api/pipeline/trigger/',
+            'contacts': '/api/contacts/',
+            'contact_detail': '/api/contacts/<contact_id>/',
+            'contact_add_address': '/api/contacts/<contact_id>/addresses/',
+            'admin': '/admin/',
+        },
+    })
 
 
 @csrf_exempt
