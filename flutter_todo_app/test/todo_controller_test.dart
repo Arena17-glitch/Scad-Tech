@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:todo_app/models/todo_item.dart';
+import 'package:todo_app/services/todo_storage.dart';
 import 'package:todo_app/state/todo_controller.dart';
 
 void main() {
@@ -18,6 +20,20 @@ void main() {
       expect(toggled.title, 'Buy milk');
       expect(toggled.isCompleted, isTrue);
       expect(toggled.createdAt, createdAt);
+    });
+
+    test('toJson and fromJson round-trip preserves all fields', () {
+      final createdAt = DateTime(2026, 12, 10, 11, 30);
+      final item = TodoItem(
+        id: '42',
+        title: 'Persist tasks',
+        isCompleted: true,
+        createdAt: createdAt,
+      );
+
+      final restored = TodoItem.fromJson(item.toJson());
+
+      expect(restored, item);
     });
   });
 
@@ -127,6 +143,40 @@ void main() {
         () => controller.tasks.clear(),
         throwsUnsupportedError,
       );
+    });
+
+    test('persists tasks across controller instances until deleted', () async {
+      SharedPreferences.setMockInitialValues({});
+      const storage = SharedPrefsTodoStorage();
+
+      final writer = TodoController(storage: storage);
+      writer.addTask('Keep me');
+      writer.addTask('Toggle me');
+      writer.toggleTask(writer.tasks.last.id);
+      await writer.pendingSave;
+      writer.dispose();
+
+      final reader = TodoController(storage: storage);
+      await reader.loadTasks();
+
+      expect(reader.totalCount, 2);
+      expect(reader.pendingCount, 1);
+      expect(reader.completedCount, 1);
+      expect(reader.tasks[0].title, 'Keep me');
+      expect(reader.tasks[0].isCompleted, isFalse);
+      expect(reader.tasks[1].title, 'Toggle me');
+      expect(reader.tasks[1].isCompleted, isTrue);
+
+      reader.deleteTask(reader.tasks.first.id);
+      await reader.pendingSave;
+      reader.dispose();
+
+      final afterDelete = TodoController(storage: storage);
+      await afterDelete.loadTasks();
+
+      expect(afterDelete.totalCount, 1);
+      expect(afterDelete.tasks.single.title, 'Toggle me');
+      afterDelete.dispose();
     });
   });
 }

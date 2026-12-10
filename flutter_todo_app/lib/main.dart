@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_screen.dart';
+import 'services/todo_storage.dart';
 
 void main() {
   runApp(const TodoApp());
@@ -8,7 +9,12 @@ void main() {
 
 /// Root widget configuring Material 3 styling and the home screen.
 class TodoApp extends StatelessWidget {
-  const TodoApp({super.key});
+  const TodoApp({
+    super.key,
+    this.storage,
+  });
+
+  final TodoStorage? storage;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +25,7 @@ class TodoApp extends StatelessWidget {
         colorSchemeSeed: Colors.indigo,
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
+      home: HomeScreen(storage: storage),
     );
   }
 }

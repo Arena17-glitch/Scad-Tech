@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../services/todo_storage.dart';
 import '../state/todo_controller.dart';
 import '../widgets/add_task_sheet.dart';
 import '../widgets/task_counter_bar.dart';
@@ -7,14 +10,28 @@ import '../widgets/todo_list_view.dart';
 
 /// Main application shell that owns [TodoController] and hosts team UI sections.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.storage,
+  });
+
+  final TodoStorage? storage;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final TodoController _controller = TodoController();
+  late final TodoController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TodoController(
+      storage: widget.storage ?? const SharedPrefsTodoStorage(),
+    );
+    unawaited(_controller.loadTasks());
+  }
 
   @override
   void dispose() {

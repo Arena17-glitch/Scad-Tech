@@ -7,6 +7,7 @@ A Material 3 Flutter to-do list application built collaboratively across three f
 - **Add Tasks**: Tap the floating action button (`+`) to open the `AddTaskSheet` modal bottom sheet, enter a task title, and submit (with empty-input validation and automatic whitespace trimming).
 - **Live Task Counter Bar**: Real-time summary bar (`TaskCounterBar`) displaying **Total**, **Pending**, and **Completed** counts along with a completion progress indicator.
 - **Task List & Actions**: Scrollable list (`TodoListView`) with an empty-state view when no tasks exist, tap/checkbox completion toggle with strikethrough styling, and delete via icon button or swipe-to-dismiss (`TodoTile`).
+- **Persistent Storage**: Tasks are saved locally on-device (`SharedPreferences` via `TodoStorage`) so added and completed tasks stay across app restarts until deleted.
 
 ## Project Structure
 
@@ -14,9 +15,11 @@ A Material 3 Flutter to-do list application built collaboratively across three f
 lib/
 ├── main.dart                     # App entry point and Material 3 theme (TodoApp)
 ├── models/
-│   └── todo_item.dart            # Immutable TodoItem model with copyWith & equality
+│   └── todo_item.dart            # Immutable TodoItem model with JSON & equality
+├── services/
+│   └── todo_storage.dart         # Local persistence via SharedPreferences
 ├── state/
-│   └── todo_controller.dart      # ChangeNotifier state & task counts
+│   └── todo_controller.dart      # ChangeNotifier state, persistence & task counts
 ├── screens/
 │   └── home_screen.dart          # Main screen wiring counter, task list, and FAB
 └── widgets/
@@ -55,9 +58,3 @@ test/
    flutter test
    ```
 
-## Mobile Builds (GitHub Actions)
-
-GitHub Actions requires workflow files to live under `.github/workflows/` at the **repository root** (`Scad-Tech/.github/workflows/`), so the CI workflow is placed there rather than inside `flutter_todo_app/` and scoped to `flutter_todo_app/**` via path filters and `working-directory`:
-
-- **Android APK (`.github/workflows/flutter_todo_apk.yml`)**: Runs `flutter pub get`, `flutter analyze`, `flutter test`, and `flutter build apk --release` on `ubuntu-latest`, uploading `todo-app-release-apk` (`app-release.apk`) as a workflow artifact under the GitHub **Actions** tab.
-- **iOS Unsigned IPA (`.github/workflows/flutter_todo_ios.yml`)**: Runs `flutter build ios --release --no-codesign` on `macos-latest` and uploads `todo-app-unsigned-ipa` (`todo-app-unsigned.ipa`, which requires code-signing or sideloading via AltStore/Sideloadly to install on a device).

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:todo_app/main.dart';
 import 'package:todo_app/widgets/add_task_sheet.dart';
 import 'package:todo_app/widgets/task_counter_bar.dart';
@@ -40,6 +41,10 @@ void main() {
   }
 
   group('TodoApp E2E flows', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
     testWidgets('starts with empty state and zeroed task counter bar', (
       tester,
     ) async {
@@ -157,6 +162,60 @@ void main() {
           find.text('No tasks yet. Add one to get started!'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'persists added and toggled tasks across app restarts until deleted',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+
+        await tester.pumpWidget(const TodoApp());
+
+        await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'Persisted task 1');
+        await tester.tap(find.text('Add Task'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'Persisted task 2');
+        await tester.tap(find.text('Add Task'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(Checkbox).first);
+        await tester.pumpAndSettle();
+        expectCounters(tester, total: 2, pending: 1, completed: 1);
+
+        // Simulate closing and reopening the app cleanly.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(const TodoApp());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Persisted task 1'), findsOneWidget);
+        expect(find.text('Persisted task 2'), findsOneWidget);
+        expect(
+          tester.widget<Checkbox>(find.byType(Checkbox).first).value,
+          isTrue,
+        );
+        expectCounters(tester, total: 2, pending: 1, completed: 1);
+
+        // Delete one task and confirm deletion persists after another restart.
+        await tester.tap(find.byIcon(Icons.delete_outline).first);
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(const TodoApp());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Persisted task 1'), findsNothing);
+        expect(find.text('Persisted task 2'), findsOneWidget);
+        expectCounters(tester, total: 1, pending: 1, completed: 0);
       },
     );
   });
