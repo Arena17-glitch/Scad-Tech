@@ -54,3 +54,10 @@ test/
    flutter analyze
    flutter test
    ```
+
+## Mobile Builds (GitHub Actions)
+
+GitHub Actions requires workflow files to live under `.github/workflows/` at the **repository root** (`Scad-Tech/.github/workflows/`), so the CI workflow is placed there rather than inside `flutter_todo_app/` and scoped to `flutter_todo_app/**` via path filters and `working-directory`:
+
+- **Android APK (`.github/workflows/flutter_todo_apk.yml`)**: Runs `flutter pub get`, `flutter analyze`, `flutter test`, and `flutter build apk --release` on `ubuntu-latest`, uploading `todo-app-release-apk` (`app-release.apk`) as a workflow artifact under the GitHub **Actions** tab.
+- **iOS Unsigned IPA (`.github/workflows/flutter_todo_ios.yml`)**: Runs `flutter build ios --release --no-codesign` on `macos-latest` and uploads `todo-app-unsigned-ipa` (`todo-app-unsigned.ipa`, which requires code-signing or sideloading via AltStore/Sideloadly to install on a device).
