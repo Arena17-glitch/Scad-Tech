@@ -1,0 +1,54 @@
+name: Build Flutter Todo iOS IPA
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "flutter_todo_app/**"
+      - ".github/workflows/flutter_todo_ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: flutter_todo_app
+
+    steps:
+      - name: Checkout repository (SHA-256)
+        working-directory: ${{ github.workspace }}
+        env:
+          GIT_DEFAULT_HASH: sha256
+        run: |
+          git --version
+          find . -mindepth 1 -delete
+          git clone --depth=1 --branch "${{ github.ref_name }}" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.2"
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build unsigned iOS app
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ios/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r -y todo-app-unsigned.ipa Payload
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: todo-app-unsigned-ipa
+          path: flutter_todo_app/build/ios/ipa/todo-app-unsigned.ipa
+          retention-days: 30
