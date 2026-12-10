@@ -35,9 +35,9 @@ test/
 
 | Role | Branch | Owned Files | Deliverable |
 | :--- | :--- | :--- | :--- |
-| Person 1 | `feat/core-setup-and-state` | `main.dart`, `todo_item.dart`, `todo_controller.dart`, `home_screen.dart` (shell), `todo_controller_test.dart` | Flutter setup, data model, `ChangeNotifier` state & unit tests |
-| Person 2 | `feat/task-list-and-actions` | `todo_tile.dart`, `todo_list_view.dart`, `home_screen.dart` (list), `todo_list_test.dart` | Task list UI, complete toggle, delete action & widget tests |
-| Person 3 | `feat/add-task-and-counter` | `task_counter_bar.dart`, `add_task_sheet.dart`, `home_screen.dart` (final), `app_flow_test.dart`, `README.md` | Add-task sheet, live task counter bar, E2E tests & README |
+| Madhav | `feat/core-setup-and-state` | `main.dart`, `todo_item.dart`, `todo_controller.dart`, `home_screen.dart` (shell), `todo_controller_test.dart` | Flutter setup, data model, `ChangeNotifier` state & unit tests |
+| Chirag | `feat/task-list-and-actions` | `todo_tile.dart`, `todo_list_view.dart`, `home_screen.dart` (list), `todo_list_test.dart` | Task list UI, complete toggle, delete action & widget tests |
+| Arham | `feat/add-task-and-counter` | `task_counter_bar.dart`, `add_task_sheet.dart`, `home_screen.dart` (final), `app_flow_test.dart`, `README.md` | Add-task sheet, live task counter bar, E2E tests & README |
 
 ## Getting Started
 
