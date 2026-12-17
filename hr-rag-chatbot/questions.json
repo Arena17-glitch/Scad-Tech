@@ -1,0 +1,47 @@
+[
+  {
+    "question": "How many annual paid leave days do full-time employees receive per year?",
+    "expected_keywords": ["18"],
+    "expect_unknown": false
+  },
+  {
+    "question": "When is a medical certificate required for sick leave?",
+    "expected_keywords": ["2", "medical certificate"],
+    "expect_unknown": false
+  },
+  {
+    "question": "What is the morning arrival grace period?",
+    "expected_keywords": ["15", "9:45"],
+    "expect_unknown": false
+  },
+  {
+    "question": "How many days per week can employees work from home?",
+    "expected_keywords": ["2"],
+    "expect_unknown": false
+  },
+  {
+    "question": "What is my remaining annual leave balance?",
+    "expected_keywords": ["12"],
+    "expect_unknown": false
+  },
+  {
+    "question": "Whose birthday is today?",
+    "expected_keywords": ["Neha", "Vikram"],
+    "expect_unknown": false
+  },
+  {
+    "question": "What is the guest Wi-Fi password on the 4th floor?",
+    "expected_keywords": ["don't have that information", "contact HR"],
+    "expect_unknown": true
+  },
+  {
+    "question": "Who won the 2022 FIFA World Cup?",
+    "expected_keywords": ["don't have that information", "contact HR"],
+    "expect_unknown": true
+  },
+  {
+    "question": "What is the meal allowance for international business travel?",
+    "expected_keywords": ["don't have that information", "contact HR"],
+    "expect_unknown": true
+  }
+]
